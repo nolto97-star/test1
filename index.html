@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중3 수학 이차함수 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        canvas {
+            touch-action: none;
+        }
+        .slider-thumb::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+            transition: all 0.15s ease;
+        }
+        .slider-thumb::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #4338ca;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <header class="bg-indigo-600 text-white py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/10 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">중3 수학: 이차함수 시뮬레이터</h1>
+                    <p class="text-xs text-indigo-200">계수 $a, b, c$의 변화에 따른 이차함수 그래프의 성질 탐구</p>
+                </div>
+            </div>
+            <div class="bg-indigo-700/60 px-3 py-1.5 rounded-full text-xs font-medium border border-indigo-500/30">
+                $y = ax^2 + bx + c$
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Graph Canvas Section -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col h-full min-h-[420px] relative">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <span class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>
+                        좌표평면 그래프
+                    </span>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <button id="resetViewBtn" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition-colors font-medium">
+                            원점 위치 초기화
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Wrapper -->
+                <div class="relative w-full flex-grow rounded-xl overflow-hidden bg-slate-90/50 border border-slate-100 min-h-[360px]" id="canvasContainer">
+                    <canvas id="graphCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+                    
+                    <!-- Graph Legend Overlay -->
+                    <div class="absolute bottom-3 left-3 bg-white/90 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0.5 bg-indigo-600 inline-block"></span>
+                            <span class="font-medium text-slate-700">이차함수 그래프</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block border border-white shadow-sm"></span>
+                            <span class="text-slate-600">꼭짓점</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0 border-t border-dashed border-amber-500 inline-block"></span>
+                            <span class="text-slate-600">대칭축</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls & Property Details Section -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Dynamic Properties Card -->
+            <div class="bg-indigo-50/80 rounded-2xl p-5 border border-indigo-100 shadow-sm space-y-3">
+                <h2 class="text-xs font-bold text-indigo-900 tracking-wider uppercase">현재 그래프 정보</h2>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-3 rounded-xl border border-indigo-100/80 shadow-2xs">
+                        <span class="text-xs text-slate-500 font-medium block mb-0.5">꼭짓점 위치</span>
+                        <span id="vertexText" class="text-base font-bold text-rose-600">(-, -)</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-indigo-100/80 shadow-2xs">
+                        <span class="text-xs text-slate-500 font-medium block mb-0.5">대칭축의 방정식</span>
+                        <span id="axisText" class="text-base font-bold text-amber-600">$x = - $</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100/80 shadow-2xs">
+                        <span class="text-xs text-slate-500 font-medium block mb-0.5">그래프 모양</span>
+                        <span id="shapeText" class="text-sm font-semibold text-slate-800">아래로 볼록</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-indigo-100/80 shadow-2xs">
+                        <span class="text-xs text-slate-500 font-medium block mb-0.5">y절편</span>
+                        <span id="yInterceptText" class="text-sm font-semibold text-emerald-600">(0, 0)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameter Sliders -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center justify-between">
+                    <span>계수 조절 ($y = ax^2 + bx + c$)</span>
+                    <button id="resetParamsBtn" class="text-xs font-normal text-indigo-600 hover:underline">기본값(a=1, b=0, c=0)</button>
+                </h2>
+
+                <!-- Slider a -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-sm font-medium">
+                        <label for="sliderA" class="text-slate-700 font-semibold flex items-center gap-1">
+                            <span class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">a</span>
+                            이차항 계수
+                        </label>
+                        <span id="valA" class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded text-sm">1.0</span>
+                    </div>
+                    <input type="range" id="sliderA" min="-4" max="4" step="0.1" value="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none slider-thumb cursor-pointer">
+                    <p class="text-[11px] text-slate-400">a의 부호는 볼록한 방향, 절대값은 폭의 넓이를 결정합니다.</p>
+                </div>
+
+                <!-- Slider b -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-sm font-medium">
+                        <label for="sliderB" class="text-slate-700 font-semibold flex items-center gap-1">
+                            <span class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">b</span>
+                            일차항 계수
+                        </label>
+                        <span id="valB" class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded text-sm">0.0</span>
+                    </div>
+                    <input type="range" id="sliderB" min="-6" max="6" step="0.2" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none slider-thumb cursor-pointer">
+                    <p class="text-[11px] text-slate-400">a와 b의 부호 관계에 따라 축의 위치(좌/우)가 결정됩니다.</p>
+                </div>
+
+                <!-- Slider c -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-sm font-medium">
+                        <label for="sliderC" class="text-slate-700 font-semibold flex items-center gap-1">
+                            <span class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">c</span>
+                            상수항 (y절편)
+                        </label>
+                        <span id="valC" class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded text-sm">0.0</span>
+                    </div>
+                    <input type="range" id="sliderC" min="-6" max="6" step="0.2" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none slider-thumb cursor-pointer">
+                    <p class="text-[11px] text-slate-400">c는 y축과 만나는 점의 y좌표를 의미하며, 상하 평행이동을 나타냅니다.</p>
+                </div>
+
+                <hr class="border-slate-100 my-2">
+
+                <!-- Trace Control Options -->
+                <div class="flex items-center justify-between pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
+                        <input type="checkbox" id="traceCheckbox" class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        이전 그래프 잔상 남기기 (회색)
+                    </label>
+                    <button id="clearTraceBtn" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-lg transition-colors font-medium">
+                        잔상 지우기
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                <span class="text-xs font-bold text-slate-500 block mb-2">자주 쓰는 예제 그래프</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button class="preset-btn px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-xl transition-all font-medium text-left" data-a="1" data-b="0" data-c="0">
+                        1. $y = x^2$
+                    </button>
+                    <button class="preset-btn px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-xl transition-all font-medium text-left" data-a="-1" data-b="0" data-c="4">
+                        2. $y = -x^2 + 4$
+                    </button>
+                    <button class="preset-btn px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-xl transition-all font-medium text-left" data-a="1" data-b="-4" data-c="3">
+                        3. $y = x^2 - 4x + 3$
+                    </button>
+                    <button class="preset-btn px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-xl transition-all font-medium text-left" data-a="-0.5" data-b="2" data-c="0">
+                        4. $y = -\frac{1}{2}x^2 + 2x$
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Thought-Provoking Questions Section -->
+    <section class="max-w-7xl mx-auto w-full px-4 md:px-6 mb-8">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-base">
+                    💡
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">생각해볼 질문 (수업 탐구 활동)</h2>
+                    <p class="text-xs text-slate-500">슬라이더를 움직여 직접 탐구하며 질문에 답을 생각해보세요.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                <!-- Question 1 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <span class="inline-block bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded">질문 1</span>
+                        <h3 class="text-sm font-semibold text-slate-800 leading-snug">
+                            계수 $a$의 값이 양수(+)에서 음수(-)로 바뀔 때, 그래프의 모양(볼록한 방향)과 꼭짓점의 위치는 어떻게 변하나요?
+                        </h3>
+                    </div>
+                    <details class="text-xs text-slate-600 pt-1 cursor-pointer">
+                        <summary class="font-medium text-indigo-600 hover:underline">💡 탐구 힌트 및 정답 확인하기</summary>
+                        <p class="mt-2 pl-2 border-l-2 border-indigo-400 bg-indigo-50/50 p-2 rounded-r text-slate-700 leading-relaxed">
+                            $a > 0$일 때는 <strong>아래로 볼록(∪)</strong>하고, $a < 0$일 때는 <strong>위로 볼록(∩)</strong>한 모양이 됩니다.<br>
+                            $a$의 부호가 바뀔 때 $a$의 절댓값이 일정하면, 그래프는 $x$축에 대칭되며 꼭짓점의 $y$좌표 부호가 반대로 바뀝니다.
+                        </p>
+                    </details>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <span class="inline-block bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded">질문 2</span>
+                        <h3 class="text-sm font-semibold text-slate-800 leading-snug">
+                            $a$와 $b$의 값을 고정한 상태에서 $c$의 값만 바꿀 때, 그래프는 어느 방향으로 이동하며 이때 대칭축의 위치는 변하나요?
+                        </h3>
+                    </div>
+                    <details class="text-xs text-slate-600 pt-1 cursor-pointer">
+                        <summary class="font-medium text-indigo-600 hover:underline">💡 탐구 힌트 및 정답 확인하기</summary>
+                        <p class="mt-2 pl-2 border-l-2 border-indigo-400 bg-indigo-50/50 p-2 rounded-r text-slate-700 leading-relaxed">
+                            $c$의 값만 변하면 그래프는 <strong>$y$축 방향(위/아래)으로만 평행이동</strong>합니다.<br>
+                            대칭축의 방정식은 $x = -\frac{b}{2a}$이므로 $c$의 값에 영향을 받지 않아 <strong>대칭축의 좌우 위치는 변하지 않습니다.</strong>
+                        </p>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-400">
+        중학교 3학년 수학 | 이차함수 그래프 시뮬레이터
+    </footer>
+
+    <script>
+        // State variables
+        let a = 1.0;
+        let b = 0.0;
+        let c = 0.0;
+        let keepTraces = false;
+        let traces = []; // Array of {a, b, c}
+
+        // Canvas & Coordinate System State
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        let scale = 35; // Pixels per math unit
+        let originX = 0;
+        let originY = 0;
+
+        // UI Element references
+        const sliderA = document.getElementById('sliderA');
+        const sliderB = document.getElementById('sliderB');
+        const sliderC = document.getElementById('sliderC');
+
+        const valA = document.getElementById('valA');
+        const valB = document.getElementById('valB');
+        const valC = document.getElementById('valC');
+
+        const vertexText = document.getElementById('vertexText');
+        const axisText = document.getElementById('axisText');
+        const shapeText = document.getElementById('shapeText');
+        const yInterceptText = document.getElementById('yInterceptText');
+
+        const traceCheckbox = document.getElementById('traceCheckbox');
+        const clearTraceBtn = document.getElementById('clearTraceBtn');
+        const resetParamsBtn = document.getElementById('resetParamsBtn');
+        const resetViewBtn = document.getElementById('resetViewBtn');
+
+        // Resize Canvas dynamically
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            
+            // Set origin to center if first load or requested
+            if (originX === 0 && originY === 0) {
+                originX = canvas.width / 2;
+                originY = canvas.height / 2 + 30; // slightly offset down for nice view
+            }
+            draw();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Background Grid Lines
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px "Noto Sans KR", sans-serif';
+
+            // Vertical Grid Lines
+            const startX = Math.floor((-originX) / scale);
+            const endX = Math.ceil((canvas.width - originX) / scale);
+
+            for (let x = startX; x <= endX; x++) {
+                const px = originX + x * scale;
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, canvas.height);
+                ctx.stroke();
+
+                // Axis Numbers
+                if (x !== 0 && px > 10 && px < canvas.width - 10) {
+                    ctx.fillText(x.toString(), px - 4, originY + 15);
+                }
+            }
+
+            // Horizontal Grid Lines
+            const startY = Math.floor((-originY) / scale);
+            const endY = Math.ceil((canvas.height - originY) / scale);
+
+            for (let y = startY; y <= endY; y++) {
+                const py = originY - y * scale;
+                ctx.beginPath();
+                ctx.moveTo(0, py);
+                ctx.lineTo(canvas.width, py);
+                ctx.stroke();
+
+                // Axis Numbers
+                if (y !== 0 && py > 10 && py < canvas.height - 10) {
+                    ctx.fillText(y.toString(), originX + 6, py + 4);
+                }
+            }
+
+            // Main Axes (X & Y)
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#334155';
+
+            // X-Axis
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(canvas.width, originY);
+            ctx.stroke();
+
+            // Y-Axis
+            ctx.beginPath();
+            ctx.moveTo(originX, 0);
+            ctx.lineTo(originX, canvas.height);
+            ctx.stroke();
+
+            // Origin Label O
+            ctx.fillText('O', originX - 12, originY + 15);
+        }
+
+        // Coordinate transformation helpers
+        function toPixelX(x) {
+            return originX + x * scale;
+        }
+
+        function toPixelY(y) {
+            return originY - y * scale;
+        }
+
+        function drawParabola(paramA, paramB, paramC, strokeStyle, lineWidth, isDashed = false) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.lineWidth = lineWidth;
+            ctx.strokeStyle = strokeStyle;
+
+            if (isDashed) {
+                ctx.setLineDash([5, 5]);
+            } else {
+                ctx.setLineDash([]);
+            }
+
+            let first = true;
+            // Draw smooth curve with small step size in math coordinates
+            for (let px = 0; px <= canvas.width; px += 2) {
+                const x = (px - originX) / scale;
+                const y = paramA * x * x + paramB * x + paramC;
+                const py = toPixelY(y);
+
+                if (first) {
+                    ctx.moveTo(px, py);
+                    first = false;
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function draw() {
+            drawGrid();
+
+            // 1. Draw stored ghost traces
+            if (keepTraces) {
+                traces.forEach(t => {
+                    drawParabola(t.a, t.b, t.c, 'rgba(148, 163, 184, 0.45)', 1.8);
+                });
+            }
+
+            // 2. Linear case fallback if a === 0
+            if (Math.abs(a) < 0.001) {
+                drawParabola(0, b, c, '#4f46e5', 3.5);
+                vertexText.textContent = "일차함수 (이차함수 아님)";
+                axisText.textContent = "없음";
+                shapeText.textContent = "직선";
+                yInterceptText.textContent = `(0, ${c.toFixed(1)})`;
+                return;
+            }
+
+            // Calculate vertex: (p, q)
+            // p = -b / (2a)
+            // q = c - (b^2 / (4a)) or f(p)
+            const p = -b / (2 * a);
+            const q = a * p * p + b * p + c;
+
+            // 3. Draw Axis of Symmetry x = p
+            const pxP = toPixelX(p);
+            ctx.save();
+            ctx.beginPath();
+            ctx.strokeStyle = '#f59e0b'; // Amber-500
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 4]);
+            ctx.moveTo(pxP, 0);
+            ctx.lineTo(pxP, canvas.height);
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. Draw Current Parabola
+            drawParabola(a, b, c, '#4f46e5', 3.5);
+
+            // 5. Draw Y-Intercept point
+            const pyYInt = toPixelY(c);
+            ctx.beginPath();
+            ctx.arc(originX, pyYInt, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#10b981'; // Emerald-500
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 6. Draw Vertex Point
+            const pyQ = toPixelY(q);
+            ctx.beginPath();
+            ctx.arc(pxP, pyQ, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#f43f5e'; // Rose-500
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Outer ring for vertex emphasis
+            ctx.beginPath();
+            ctx.arc(pxP, pyQ, 9, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Update Property Cards (Formatted nicely in Korean)
+            const pFormatted = (Math.abs(p) < 0.0001 ? 0 : p).toFixed(2).replace(/\.00$/, '');
+            const qFormatted = (Math.abs(q) < 0.0001 ? 0 : q).toFixed(2).replace(/\.00$/, '');
+            const cFormatted = c.toFixed(1).replace(/\.0$/, '');
+
+            vertexText.textContent = `(${pFormatted}, ${qFormatted})`;
+            axisText.textContent = `x = ${pFormatted}`;
+            shapeText.textContent = a > 0 ? "아래로 볼록 (∪)" : "위로 볼록 (∩)";
+            yInterceptText.textContent = `(0, ${cFormatted})`;
+        }
+
+        function updateValues() {
+            a = parseFloat(sliderA.value);
+            b = parseFloat(sliderB.value);
+            c = parseFloat(sliderC.value);
+
+            valA.textContent = a.toFixed(1);
+            valB.textContent = b.toFixed(1);
+            valC.textContent = c.toFixed(1);
+
+            if (keepTraces) {
+                // Limit trace size to keep performance smooth
+                if (traces.length === 0 || 
+                    Math.abs(traces[traces.length - 1].a - a) > 0.05 ||
+                    Math.abs(traces[traces.length - 1].b - b) > 0.05 ||
+                    Math.abs(traces[traces.length - 1].c - c) > 0.05) {
+                    traces.push({ a, b, c });
+                    if (traces.length > 25) traces.shift();
+                }
+            }
+
+            draw();
+        }
+
+        // Slider Listeners
+        sliderA.addEventListener('input', updateValues);
+        sliderB.addEventListener('input', updateValues);
+        sliderC.addEventListener('input', updateValues);
+
+        // Checkbox Listener
+        traceCheckbox.addEventListener('change', (e) => {
+            keepTraces = e.target.checked;
+            if (keepTraces) {
+                traces.push({ a, b, c });
+            }
+            draw();
+        });
+
+        // Clear Trace
+        clearTraceBtn.addEventListener('click', () => {
+            traces = [];
+            if (keepTraces) traces.push({ a, b, c });
+            draw();
+        });
+
+        // Reset Parameters
+        resetParamsBtn.addEventListener('click', () => {
+            sliderA.value = 1;
+            sliderB.value = 0;
+            sliderC.value = 0;
+            updateValues();
+        });
+
+        // Reset View
+        resetViewBtn.addEventListener('click', () => {
+            originX = canvas.width / 2;
+            originY = canvas.height / 2 + 30;
+            scale = 35;
+            draw();
+        });
+
+        // Preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sliderA.value = btn.getAttribute('data-a');
+                sliderB.value = btn.getAttribute('data-b');
+                sliderC.value = btn.getAttribute('data-c');
+                updateValues();
+            });
+        });
+
+        // Interactive Drag to Pan Coordinate System
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStartX = e.clientX - originX;
+            dragStartY = e.clientY - originY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                originX = e.clientX - dragStartX;
+                originY = e.clientY - dragStartY;
+                draw();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Touch support for drag/pan
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStartX = e.touches[0].clientX - originX;
+                dragStartY = e.touches[0].clientY - originY;
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches.length === 1) {
+                originX = e.touches[0].clientX - dragStartX;
+                originY = e.touches[0].clientY - dragStartY;
+                draw();
+            }
+        });
+
+        canvas.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        // Zoom with Mouse Wheel
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            const newScale = scale * zoomFactor;
+
+            // Keep scale within sensible math limits
+            if (newScale >= 15 && newScale <= 120) {
+                scale = newScale;
+                draw();
+            }
+        }, { passive: false });
+
+        // Initial launch setup
+        window.onload = function() {
+            resizeCanvas();
+            updateValues();
+        };
+    </script>
+</body>
+</html>
